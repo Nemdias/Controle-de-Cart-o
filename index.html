@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle Avançado de Cartões (Fechamento & Vencimento)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 min-h-screen">
+
+    <div class="max-w-6xl mx-auto p-4 md:p-8">
+        <header class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+            <div>
+                <h1 class="text-2xl font-bold text-slate-900">Gestão de Cartões & Parcelamentos</h1>
+                <p class="text-sm text-slate-500">Controle completo com regras de fechamento e vencimento</p>
+            </div>
+            <div class="flex gap-2 w-full sm:w-auto">
+                <button onclick="adicionarNovoCartao()" class="w-full sm:w-auto text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-4 py-2.5 rounded-xl transition cursor-pointer">
+                    <i class="fa-solid fa-plus mr-1"></i> Novo Cartão
+                </button>
+                <button onclick="limparTudo()" class="text-xs font-semibold text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2.5 rounded-xl transition cursor-pointer" title="Apagar todos os dados">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-white p-5 rounded-2xl shadow-sm border border-slate-100 mb-6">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <label for="seletorCartao" class="text-sm font-semibold text-slate-600 whitespace-nowrap"><i class="fa-solid fa-credit-card text-indigo-600 mr-2"></i>Cartão:</label>
+                <div class="w-full">
+                    <select id="seletorCartao" onchange="mudarCartaoAtivo()" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 text-sm bg-white font-medium">
+                        </select>
+                    <div id="dadosDatasCartao" class="text-[12px] text-slate-500 mt-1 px-1 flex flex-wrap gap-4">
+                        </div>
+                    <div id="acoesCartao" class="flex gap-3 text-[11px] font-semibold mt-1.5 px-1">
+                        </div>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <label for="seletorMes" class="text-sm font-semibold text-slate-600 whitespace-nowrap"><i class="fa-solid fa-calendar-days text-indigo-600 mr-2"></i>Ver Fatura de:</label>
+                <div class="w-full">
+                    <input type="month" id="seletorMes" onchange="atualizarDashboard()" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 text-sm bg-white font-medium">
+                    <div id="vencimentoFaturaAlerta" class="text-[12px] text-amber-600 font-medium mt-1 px-1">
+                        </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Limite do Cartão</p>
+                    <h3 id="txtLimiteTotal" class="text-2xl font-bold text-slate-800 mt-1">R$ 0,00</h3>
+                    <p class="text-xs text-slate-400 mt-2">Limite total cadastrado</p>
+                </div>
+                <div class="p-4 bg-indigo-50 text-indigo-600 rounded-xl">
+                    <i class="fa-solid fa-wallet text-2xl"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Fatura do Mês</p>
+                    <h3 id="txtFaturaAtual" class="text-2xl font-bold text-red-600 mt-1">R$ 0,00</h3>
+                    <p class="text-xs text-slate-400 mt-2">Total cobrado neste período</p>
+                </div>
+                <div class="p-4 bg-red-50 text-red-500 rounded-xl">
+                    <i class="fa-solid fa-receipt text-2xl"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Limite Disponível</p>
+                    <h3 id="txtLimiteDisponivel" class="text-2xl font-bold text-emerald-600 mt-1">R$ 0,00</h3>
+                    <p class="text-xs text-slate-400 mt-2">Considerando o total devedor</p>
+                </div>
+                <div class="p-4 bg-emerald-50 text-emerald-500 rounded-xl">
+                    <i class="fa-solid fa-circle-check text-2xl"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-slate-100 h-fit">
+                <h2 class="text-lg font-bold text-slate-900 mb-4"><i class="fa-solid fa-plus-circle text-indigo-600 mr-2"></i>Nova Compra</h2>
+                <form id="formCompra" onsubmit="adicionarCompra(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Descrição</label>
+                        <input type="text" id="descricao" required placeholder="Ex: Geladeira, Mercado, janta..." class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Valor Total (R$)</label>
+                            <input type="number" step="0.01" id="valorTotal" required placeholder="0,00" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Parcelas</label>
+                            <select id="parcelas" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 text-sm bg-white font-medium">
+                                <option value="1">À vista (1x)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Data da Compra</label>
+                        <input type="date" id="data" required class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Categoria</label>
+                        <select id="categoria" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 text-sm bg-white">
+                            <option value="Alimentação">Alimentação</option>
+                            <option value="Eletrônicos">Eletrônicos</option>
+                            <option value="Eletrodomésticos">Eletrodomésticos</option>
+                            <option value="Lazer / Viagem">Lazer / Viagem</option>
+                            <option value="Saúde">Saúde</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-xl transition shadow-sm text-sm cursor-pointer">
+                        Lançar Compra
+                    </button>
+                </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+                <h2 class="text-lg font-bold text-slate-900 mb-4"><i class="fa-solid fa-list text-indigo-600 mr-2"></i>Lançamentos do Mês Escolhido</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-slate-100 text-xs font-semibold text-slate-400 uppercase">
+                                <th class="py-3 px-4">Data Compra</th>
+                                <th class="py-3 px-4">Descrição</th>
+                                <th class="py-3 px-4 text-center">Parcela</th>
+                                <th class="py-3 px-4 text-right">Valor Parc.</th>
+                                <th class="py-3 px-4 text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listaCompras" class="text-sm divide-y divide-slate-100">
+                            </tbody>
+                    </table>
+                    <div id="semDados" class="hidden text-center py-8 text-slate-400">
+                        <i class="fa-regular fa-folder-open text-3xl mb-2 block"></i>
+                        Sem parcelas ou compras para este mês neste cartão.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dados iniciais incluindo os dias padrão de fechamento e vencimento
+        const cartoesIniciais = [
+            { id: "1", nome: "Cartão Principal", limite: 5000.00, diaFechamento: 5, diaVencimento: 15 },
+            { id: "2", nome: "Cartão Adicional", limite: 2000.00, diaFechamento: 10, diaVencimento: 20 }
+        ];
+
+        let cartoes = JSON.parse(localStorage.getItem('dates_cartoes')) || cartoesIniciais;
+        let compras = JSON.parse(localStorage.getItem('dates_compras')) || [];
+        let cartaoAtivoId = localStorage.getItem('dates_cartao_ativo') || "1";
+
+        const hoje = new Date();
+        const anoAtual = hoje.getFullYear();
+        const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+        document.getElementById('seletorMes').value = `${anoAtual}-${mesAtual}`;
+        document.getElementById('data').valueAsDate = hoje;
+
+        // Preenche dinamicamente o select de parcelas de 2 a 24
+        const selectParcelas = document.getElementById('parcelas');
+        for(let i = 2; i <= 24; i++) {
+            const opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = `${i}x`;
+            selectParcelas.appendChild(opt);
+        }
+
+        function formatarMoeda(valor) {
+            return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function formatarData(dataString) {
+            const partes = dataString.split('-');
+            return `${partes[2]}/${partes[1]}/${partes[0]}`;
+        }
+
+        function atualizarSeletorCartoes() {
+            const seletor = document.getElementById('seletorCartao');
+            seletor.innerHTML = '';
+            
+            cartoes.forEach(cartao => {
+                const opt = document.createElement('option');
+                opt.value = cartao.id;
+                opt.text = cartao.nome;
+                opt.selected = cartao.id === cartaoAtivoId;
+                seletor.appendChild(opt);
+            });
+
+            const cartaoAtual = cartoes.find(c => c.id === cartaoAtivoId) || cartoes[0];
+            
+            // Atualiza o texto informativo das datas
+            document.getElementById('dadosDatasCartao').innerHTML = `
+                <span><i class="fa-solid fa-lock text-slate-400 mr-1"></i> Melhor dia de compra (pós-fechamento): <b>Dia ${cartaoAtual.diaFechamento + 1}</b></span>
+                <span><i class="fa-solid fa-calendar-check text-slate-400 mr-1"></i> Vence todo dia: <b>${cartaoAtual.diaVencimento}</b></span>
+            `;
+
+            const acoes = document.getElementById('acoesCartao');
+            acoes.innerHTML = `
+                <button onclick="editarCartaoAtual()" class="text-indigo-600 hover:underline cursor-pointer"><i class="fa-solid fa-pen mr-0.5"></i> Editar Configurações</button>
+                <button onclick="deletarCartaoAtual()" class="text-red-500 hover:underline cursor-pointer ${cartoes.length <= 1 ? 'hidden' : ''}"><i class="fa-solid fa-circle-xmark mr-0.5"></i> Excluir Cartão</button>
+            `;
+        }
+
+        function mudarCartaoAtivo() {
+            cartaoAtivoId = document.getElementById('seletorCartao').value;
+            localStorage.setItem('dates_cartao_ativo', cartaoAtivoId);
+            atualizarSeletorCartoes();
+            atualizarDashboard();
+        }
+
+        function adicionarNovoCartao() {
+            const nome = prompt("Nome do novo cartão (Ex: Nubank):");
+            if (!nome) return;
+            const limite = parseFloat(prompt(`Limite do cartão "${nome}":`, "1000"));
+            if (isNaN(limite) || limite < 0) return;
+            
+            const diaFechamento = parseInt(prompt("Dia de fechamento da faturamento (1 a 31):", "5"));
+            if (isNaN(diaFechamento) || diaFechamento < 1 || diaFechamento > 31) return;
+
+            const diaVencimento = parseInt(prompt("Dia de vencimento da fatura (1 a 31):", "15"));
+            if (isNaN(diaVencimento) || diaVencimento < 1 || diaVencimento > 31) return;
+
+            const novoId = Date.now().toString();
+            cartoes.push({ id: novoId, nome, limite, diaFechamento, diaVencimento });
+            
+            localStorage.setItem('dates_cartoes', JSON.stringify(cartoes));
+            cartaoAtivoId = novoId;
+            localStorage.setItem('dates_cartao_ativo', cartaoAtivoId);
+
+            atualizarSeletorCartoes();
+            atualizarDashboard();
+        }
+
+        function editarCartaoAtual() {
+            const cartao = cartoes.find(c => c.id === cartaoAtivoId);
+            if (!cartao) return;
+
+            const novoNome = prompt("Mudar nome do cartão:", cartao.nome);
+            if (!novoNome) return;
+            const novoLimite = parseFloat(prompt("Mudar limite:", cartao.limite));
+            if (isNaN(novoLimite) || novoLimite < 0) return;
+            const novoFechamento = parseInt(prompt("Mudar dia de fechamento:", cartao.diaFechamento));
+            if (isNaN(novoFechamento) || novoFechamento < 1 || novoFechamento > 31) return;
+            const novoVencimento = parseInt(prompt("Mudar dia de vencimento:", cartao.diaVencimento));
+            if (isNaN(novoVencimento) || novoVencimento < 1 || novoVencimento > 31) return;
+
+            cartao.nome = novoNome;
+            cartao.limite = novoLimite;
+            cartao.diaFechamento = novoFechamento;
+            cartao.diaVencimento = novoVencimento;
+
+            localStorage.setItem('dates_cartoes', JSON.stringify(cartoes));
+            atualizarSeletorCartoes();
+            atualizarDashboard();
+        }
+
+        function deletarCartaoAtual() {
+            if (cartoes.length <= 1) return;
+            const cartao = cartoes.find(c => c.id === cartaoAtivoId);
+            if (confirm(`Excluir o cartão "${cartao.nome}" e todos os seus parcelamentos?`)) {
+                compras = compras.filter(c => c.cartaoId !== cartaoAtivoId);
+                cartoes = cartoes.filter(c => c.id !== cartaoAtivoId);
+                cartaoAtivoId = cartoes[0].id;
+
+                localStorage.setItem('dates_cartoes', JSON.stringify(cartoes));
+                localStorage.setItem('dates_compras', JSON.stringify(compras));
+                localStorage.setItem('dates_cartao_ativo', cartaoAtivoId);
+
+                atualizarSeletorCartoes();
+                atualizarDashboard();
+            }
+        }
+
+        // REGRA INTELIGENTE DE CRIAÇÃO BASEADO NO FECHAMENTO DA FATURA
+        function adicionarCompra(event) {
+            event.preventDefault();
+
+            const cartaoAtual = cartoes.find(c => c.id === cartaoAtivoId);
+            const descricao = document.getElementById('descricao').value;
+            const valorTotal = parseFloat(document.getElementById('valorTotal').value);
+            const qtdParcelas = parseInt(document.getElementById('parcelas').value);
+            const dataCompraStr = document.getElementById('data').value; // Formato: YYYY-MM-DD
+            const categoria = document.getElementById('categoria').value;
+
+            const valorParcela = valorTotal / qtdParcelas;
+            const listaParcelasGeradas = [];
+
+            // Identifica o dia, mês e ano em que a compra foi feita
+            const partesData = dataCompraStr.split('-');
+            const anoCompra = parseInt(partesData[0]);
+            const mesCompra = parseInt(partesData[1]) - 1; // Meses no JS começam em 0
+            const diaCompra = parseInt(partesData[2]);
+
+            // Cria um objeto de data base para o cálculo das parcelas
+            let dataBaseFatura = new Date(anoCompra, mesCompra, 1);
+
+            // REGRA: Se comprou DEPOIS do dia de fechamento, a primeira parcela pula para a fatura do mês seguinte
+            if (diaCompra > cartaoAtual.diaFechamento) {
+                dataBaseFatura.setMonth(dataBaseFatura.getMonth() + 1);
+            }
+
+            // Distribui as parcelas nos meses subsequentes
+            for (let i = 0; i < qtdParcelas; i++) {
+                const dataParcelaCorrente = new Date(dataBaseFatura.getFullYear(), dataBaseFatura.getMonth() + i, 1);
+                
+                const anoP = dataParcelaCorrente.getFullYear();
+                const mesP = String(dataParcelaCorrente.getMonth() + 1).padStart(2, '0');
+
+                listaParcelasGeradas.push({
+                    numero: i + 1,
+                    mesReferencia: `${anoP}-${mesP}`, // Mês de cobrança da fatura (YYYY-MM)
+                    valor: valorParcela
+                });
+            }
+
+            compras.push({
+                id: Date.now().toString(),
+                cartaoId: cartaoAtivoId,
+                descricao,
+                valorTotal,
+                qtdParcelas,
+                dataCompra: dataCompraStr,
+                categoria,
+                parcelas: listaParcelasGeradas
+            });
+
+            localStorage.setItem('dates_compras', JSON.stringify(compras));
+
+            // Reseta form
+            document.getElementById('descricao').value = '';
+            document.getElementById('valorTotal').value = '';
+            document.getElementById('parcelas').value = '1';
+            document.getElementById('descricao').focus();
+
+            atualizarDashboard();
+        }
+
+        function deletarCompra(compraId) {
+            if (confirm("Deseja excluir esta compra e suas parcelas?")) {
+                compras = compras.filter(c => c.id !== compraId);
+                localStorage.setItem('dates_compras', JSON.stringify(compras));
+                atualizarDashboard();
+            }
+        }
+
+        function atualizarDashboard() {
+            const cartaoAtual = cartoes.find(c => c.id === cartaoAtivoId) || cartoes[0];
+            const mesSelecionado = document.getElementById('seletorMes').value; // YYYY-MM
+
+            // Alerta informativo com o vencimento do mês filtrado
+            if(mesSelecionado) {
+                const [anoS, mesS] = mesSelecionado.split('-');
+                document.getElementById('vencimentoFaturaAlerta').innerHTML = `
+                    <i class="fa-regular fa-clock mr-1"></i> Esta fatura vence em: <b>${cartaoAtual.diaVencimento}/${mesS}/${anoS}</b>
+                `;
+            }
+
+            const comprasDoCartao = compras.filter(c => c.cartaoId === cartaoAtual.id);
+
+            // 1. CALCULA TOTAL DA FATURA DO MÊS SELECIONADO
+            let totalFaturaMes = 0;
+            const itensTabela = [];
+
+            comprasDoCartao.forEach(compra => {
+                const parcelaDoMes = compra.parcelas.find(p => p.mesReferencia === mesSelecionado);
+                if (parcelaDoMes) {
+                    totalFaturaMes += parcelaDoMes.valor;
+                    itensTabela.push({
+                        id: compra.id,
+                        dataCompra: compra.dataCompra,
+                        descricao: compra.descricao,
+                        parcelaAtual: parcelaDoMes.numero,
+                        totalParcelas: compra.qtdParcelas,
+                        valorParcela: parcelaDoMes.valor,
+                        categoria: compra.categoria
+                    });
+                }
+            });
+
+            // 2. CALCULA O LIMITE DISPONÍVEL REAL ATUAL
+            const hojeY = hoje.getFullYear();
+            const hojeM = hoje.getMonth() + 1;
+
+            let totalDevedorGeral = 0;
+            comprasDoCartao.forEach(compra => {
+                compra.parcelas.forEach(p => {
+                    const [pAno, pMes] = p.mesReferencia.split('-').map(Number);
+                    // Conta tudo o que ainda está para vencer a partir do mês atual
+                    if (pAno > hojeY || (pAno === hojeY && pMes >= hojeM)) {
+                        totalDevedorGeral += p.valor;
+                    }
+                });
+            });
+
+            const limiteDisponivel = cartaoAtual.limite - totalDevedorGeral;
+
+            document.getElementById('txtLimiteTotal').innerText = formatarMoeda(cartaoAtual.limite);
+            document.getElementById('txtFaturaAtual').innerText = formatarMoeda(totalFaturaMes);
+            document.getElementById('txtLimiteDisponivel').innerText = formatarMoeda(limiteDisponivel);
+
+            if (limiteDisponivel < 0) {
+                document.getElementById('txtLimiteDisponivel').className = "text-2xl font-bold text-red-500 mt-1";
+            } else {
+                document.getElementById('txtLimiteDisponivel').className = "text-2xl font-bold text-emerald-600 mt-1";
+            }
+
+            renderizarTabela(itensTabela);
+        }
+
+        function renderizarTabela(itens) {
+            const tbody = document.getElementById('listaCompras');
+            const semDados = document.getElementById('semDados');
+            tbody.innerHTML = '';
+
+            if (itens.length === 0) {
+                semDados.classList.remove('hidden');
+                return;
+            } else {
+                semDados.classList.add('hidden');
+            }
+
+            itens.sort((a, b) => new Date(b.dataCompra) - new Date(a.dataCompra));
+
+            itens.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 transition";
+                tr.innerHTML = `
+                    <td class="py-3 px-4 text-slate-500 whitespace-nowrap">${formatarData(item.dataCompra)}</td>
+                    <td class="py-3 px-4 font-medium text-slate-900">
+                        ${item.descricao}
+                        <span class="block text-[11px] text-slate-400 font-normal">${item.categoria}</span>
+                    </td>
+                    <td class="py-3 px-4 text-center font-medium text-indigo-600 bg-indigo-25/50 rounded-lg">${item.parcelaAtual}x de ${item.totalParcelas}x</td>
+                    <td class="py-3 px-4 text-right font-semibold text-slate-900">${formatarMoeda(item.valorParcela)}</td>
+                    <td class="py-3 px-4 text-center">
+                        <button onclick="deletarCompra('${item.id}')" class="text-red-400 hover:text-red-600 transition p-1 cursor-pointer" title="Excluir lançamento">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function limparTudo() {
+            if (confirm("Apagar permanentemente todos os cartões, compras e faturas?")) {
+                localStorage.clear();
+                cartoes = cartoesIniciais;
+                compras = [];
+                cartaoAtivoId = "1";
+                atualizarSeletorCartoes();
+                atualizarDashboard();
+            }
+        }
+
+        // Execução ao iniciar
+        atualizarSeletorCartoes();
+        atualizarDashboard();
+    </script>
+</body>
+</html>
